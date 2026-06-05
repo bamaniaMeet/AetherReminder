@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherReminder — Sleek Schedule & Reminders</title>
+    
+    <!-- Meta tags for SEO -->
+    <meta name="description" content="A premium, glassmorphism-styled Schedule Reminder web app. Organize, schedule, and track tasks with interactive timelines, focus timers, and synthesized audio alarms.">
+    <meta name="keywords" content="reminder, scheduler, task manager, focus timer, pomodoro, local database, calendar, alarm">
+    <meta name="author" content="Antigravity AI">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <!-- Background blur glowing elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header glass">
+            <div class="header-brand">
+                <div class="brand-logo">
+                    <i data-lucide="compass" class="logo-icon animate-spin-slow"></i>
+                </div>
+                <div>
+                    <h1 class="brand-title">AetherReminder</h1>
+                    <p class="brand-subtitle">Elevate Your Daily Flow</p>
+                </div>
+            </div>
+            
+            <div class="header-clock-container glass">
+                <i data-lucide="clock" class="clock-icon"></i>
+                <span id="current-time">00:00:00</span>
+                <span id="current-date" class="clock-date">Wednesday, June 3</span>
+            </div>
+
+            <div class="header-actions">
+                <div id="user-profile-badge" class="user-badge glass hidden">
+                    <span id="user-emoji">🦊</span>
+                    <span id="user-name">Guest</span>
+                </div>
+                <button id="logout-btn" class="action-btn glass hidden" title="Log Out">
+                    <i data-lucide="log-out"></i>
+                </button>
+                <button id="notify-toggle-btn" class="action-btn glass" title="Request Notifications">
+                    <i data-lucide="bell-off" id="notify-icon"></i>
+                    <span class="btn-text">Enable Alerts</span>
+                </button>
+                <button id="theme-toggle-btn" class="action-btn glass" title="Toggle Theme">
+                    <i data-lucide="sun" id="theme-icon-light" class="hidden"></i>
+                    <i data-lucide="moon" id="theme-icon-dark"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dashboard Stats -->
+        <section class="stats-dashboard grid-layout">
+            <div class="stat-card glass">
+                <div class="stat-icon-wrapper p-high">
+                    <i data-lucide="check-circle-2"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Completion Rate</span>
+                    <h3 id="stat-completion-pct" class="stat-value">0%</h3>
+                    <div class="progress-bar-container">
+                        <div id="stat-progress-bar" class="progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card glass">
+                <div class="stat-icon-wrapper p-medium">
+                    <i data-lucide="calendar"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Today's Schedule</span>
+                    <h3 id="stat-today-count" class="stat-value">0</h3>
+                    <span id="stat-today-sub" class="stat-subtext">0 pending tasks</span>
+                </div>
+            </div>
+
+            <div class="stat-card glass">
+                <div class="stat-icon-wrapper p-low">
+                    <i data-lucide="alert-circle"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Overdue Reminders</span>
+                    <h3 id="stat-overdue-count" class="stat-value">0</h3>
+                    <span id="stat-overdue-sub" class="stat-subtext text-warning">All caught up!</span>
+                </div>
+            </div>
+
+            <div class="stat-card glass focus-quick-status">
+                <div class="stat-icon-wrapper p-focus">
+                    <i data-lucide="hourglass" class="animate-pulse"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Zen Focus Timer</span>
+                    <h3 id="focus-countdown" class="stat-value">25:00</h3>
+                    <span id="focus-task-name" class="stat-subtext">No active task</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <!-- Sidebar: Controls & Creation -->
+            <aside class="sidebar-panel">
+                <!-- Creation Form -->
+                <div class="creator-card glass">
+                    <div class="card-header">
+                        <i data-lucide="plus-circle" class="text-accent"></i>
+                        <h2 class="card-title">Schedule Reminder</h2>
+                    </div>
+                    
+                    <form id="reminder-form" class="reminder-form">
+                        <div class="form-group">
+                            <label for="task-title">What to remember?</label>
+                            <input type="text" id="task-title" required placeholder="e.g., Team Sync, Drink Water, Take Meds..." autocomplete="off">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="task-desc">Details (Optional)</label>
+                            <textarea id="task-desc" rows="2" placeholder="Add notes, links or location..."></textarea>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="task-date">Date</label>
+                                <input type="date" id="task-date" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="task-time">Time</label>
+                                <input type="time" id="task-time" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="task-priority">Priority</label>
+                                <select id="task-priority">
+                                    <option value="low">Low (Chill)</option>
+                                    <option value="medium" selected>Medium (Standard)</option>
+                                    <option value="high">High (Urgent)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="task-category">Category</label>
+                                <div class="category-select-wrapper">
+                                    <select id="task-category">
+                                        <!-- Dynamically populated categories -->
+                                    </select>
+                                    <button type="button" id="add-category-trigger" class="icon-btn-small" title="Manage Categories">
+                                        <i data-lucide="folder-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="task-recurrence">Recurrence</label>
+                                <select id="task-recurrence">
+                                    <option value="none">One Time Only</option>
+                                    <option value="daily">Every Day</option>
+                                    <option value="weekly">Every Week</option>
+                                    <option value="monthly">Every Month</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="task-sound">Alert Sound</label>
+                                <select id="task-sound">
+                                    <option value="zen">Zen Bell</option>
+                                    <option value="digital">Digital Synth</option>
+                                    <option value="chime" selected>Harmonic Chime</option>
+                                    <option value="none">Muted</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="submit-reminder-btn" class="submit-btn">
+                            <i data-lucide="sparkles"></i>
+                            <span>Inject Schedule</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Focus Timer Card -->
+                <div class="focus-card glass">
+                    <div class="card-header">
+                        <i data-lucide="clock-3" class="text-focus"></i>
+                        <h2 class="card-title">Zen Focus Session</h2>
+                    </div>
+                    <div class="focus-timer-body">
+                        <div class="timer-circle-container">
+                            <svg class="timer-svg" viewBox="0 0 100 100">
+                                <circle class="timer-bg-circle" cx="50" cy="50" r="45"></circle>
+                                <circle id="timer-progress-circle" class="timer-progress-circle" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="0"></circle>
+                            </svg>
+                            <div class="timer-text-overlay">
+                                <span id="timer-display" class="timer-digits">25:00</span>
+                                <span id="timer-status-label" class="timer-label">Focus</span>
+                            </div>
+                        </div>
+
+                        <div class="focus-controls">
+                            <button id="focus-prev-btn" class="icon-btn" title="Reset Timer">
+                                <i data-lucide="rotate-ccw"></i>
+                            </button>
+                            <button id="focus-play-btn" class="play-btn" title="Start Session">
+                                <i data-lucide="play" id="focus-play-icon"></i>
+                            </button>
+                            <button id="focus-next-btn" class="icon-btn" title="Skip Session">
+                                <i data-lucide="skip-forward"></i>
+                            </button>
+                        </div>
+
+                        <div class="focus-settings">
+                            <button class="focus-preset-btn active" data-duration="25" data-mode="focus">Work (25m)</button>
+                            <button class="focus-preset-btn" data-duration="5" data-mode="short-break">Rest (5m)</button>
+                            <button class="focus-preset-btn" data-duration="15" data-mode="long-break">Rest (15m)</button>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Panels: Timeline, Calendar & Reminders Grid -->
+            <section class="main-display-panel">
+                <!-- Navigation Tabs and Filters -->
+                <div class="display-controls glass">
+                    <div class="nav-tabs">
+                        <button class="tab-btn active" data-tab="timeline">
+                            <i data-lucide="trending-up"></i>
+                            <span>Chronology</span>
+                        </button>
+                        <button class="tab-btn" data-tab="grid">
+                            <i data-lucide="grid"></i>
+                            <span>Dashboard Matrix</span>
+                        </button>
+                    </div>
+
+                    <div class="filter-controls">
+                        <div class="search-box">
+                            <i data-lucide="search" class="search-icon"></i>
+                            <input type="text" id="search-input" placeholder="Find reminders...">
+                        </div>
+
+                        <select id="filter-priority" class="filter-select">
+                            <option value="all">All Priorities</option>
+                            <option value="high">High Only</option>
+                            <option value="medium">Medium Only</option>
+                            <option value="low">Low Only</option>
+                        </select>
+
+                        <select id="filter-category" class="filter-select">
+                            <option value="all">All Categories</option>
+                            <!-- Dynamic category list -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tab Contents -->
+                <div class="tabs-container">
+                    <!-- Chronology (Timeline) -->
+                    <div id="tab-timeline" class="tab-content active">
+                        <div class="timeline-container glass">
+                            <div class="timeline-header">
+                                <h3 class="timeline-title">Linear Schedule Timeline</h3>
+                                <div class="timeline-legend">
+                                    <span class="legend-item"><span class="dot done"></span>Done</span>
+                                    <span class="legend-item"><span class="dot pending"></span>Pending</span>
+                                    <span class="legend-item"><span class="dot overdue"></span>Overdue</span>
+                                </div>
+                            </div>
+                            <div id="timeline-list" class="timeline-list">
+                                <!-- Dynamic timeline nodes -->
+                                <div class="empty-state">
+                                    <i data-lucide="sparkles" class="empty-icon animate-pulse"></i>
+                                    <p>Your calendar is clean. Inject a schedule to start tracking.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dashboard Matrix (Grouped Grid) -->
+                    <div id="tab-grid" class="tab-content">
+                        <div class="matrix-grid">
+                            <!-- Overdue Column -->
+                            <div class="matrix-column glass" id="col-overdue">
+                                <div class="column-header border-high">
+                                    <span class="column-title">
+                                        <i data-lucide="skull" class="text-danger animate-pulse"></i> Overdue Alerts
+                                    </span>
+                                    <span class="column-count counter-high" id="count-overdue">0</span>
+                                </div>
+                                <div class="column-cards" id="list-overdue">
+                                    <!-- Dynamic cards -->
+                                </div>
+                            </div>
+
+                            <!-- Today Column -->
+                            <div class="matrix-column glass" id="col-today">
+                                <div class="column-header border-medium">
+                                    <span class="column-title">
+                                        <i data-lucide="zap" class="text-accent"></i> Scheduled Today
+                                    </span>
+                                    <span class="column-count counter-medium" id="count-today">0</span>
+                                </div>
+                                <div class="column-cards" id="list-today">
+                                    <!-- Dynamic cards -->
+                                </div>
+                            </div>
+
+                            <!-- Future Column -->
+                            <div class="matrix-column glass" id="col-future">
+                                <div class="column-header border-low">
+                                    <span class="column-title">
+                                        <i data-lucide="calendar-days" class="text-success"></i> Upcoming Future
+                                    </span>
+                                    <span class="column-count counter-low" id="count-future">0</span>
+                                </div>
+                                <div class="column-cards" id="list-future">
+                                    <!-- Dynamic cards -->
+                                </div>
+                            </div>
+
+                            <!-- Completed Column -->
+                            <div class="matrix-column glass" id="col-completed">
+                                <div class="column-header border-completed">
+                                    <span class="column-title">
+                                        <i data-lucide="check-square" class="text-completed"></i> Complete Log
+                                    </span>
+                                    <span class="column-count counter-completed" id="count-completed">0</span>
+                                </div>
+                                <div class="column-cards" id="list-completed">
+                                    <!-- Dynamic cards -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Category Manager Modal -->
+    <div id="category-modal" class="modal-overlay">
+        <div class="modal-card glass animate-slide-up">
+            <div class="modal-header">
+                <h3><i data-lucide="folder-heart" class="text-accent"></i> Categories & Tags</h3>
+                <button class="close-btn" id="close-category-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Create Category Form -->
+                <form id="create-category-form" class="category-creation-form">
+                    <div class="form-group">
+                        <label for="new-cat-name">Category Title</label>
+                        <input type="text" id="new-cat-name" required placeholder="e.g. Health, Coding, Chores..." autocomplete="off">
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="new-cat-emoji">Emoji Icon</label>
+                            <input type="text" id="new-cat-emoji" required placeholder="🎯" maxlength="2" value="🎯">
+                        </div>
+                        <div class="form-group">
+                            <label for="new-cat-color">Theme HSL Hue (0-360)</label>
+                            <div class="color-picker-slider">
+                                <input type="range" id="new-cat-color" min="0" max="360" value="180">
+                                <span id="color-preview" class="color-preview-badge" style="background-color: hsl(180, 80%, 50%)">Preview</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="submit-btn secondary">
+                        <i data-lucide="plus"></i> Add Category
+                    </button>
+                </form>
+
+                <hr class="modal-divider">
+
+                <div class="category-list-container">
+                    <h4>Current Custom Folders</h4>
+                    <ul id="modal-category-list" class="modal-category-list">
+                        <!-- Populated by JS -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Alarm Alarm System -->
+    <div id="alarm-overlay" class="modal-overlay alarm-active">
+        <div class="alarm-glow"></div>
+        <div class="alarm-card glass animate-pulse-border">
+            <div class="alarm-header-visual">
+                <div class="alarm-bell-wrapper">
+                    <i data-lucide="alarm-clock" class="alarm-bell-icon"></i>
+                </div>
+            </div>
+            
+            <div class="alarm-body">
+                <span id="alarm-category-tag" class="alarm-category">🎯 Task due</span>
+                <h2 id="alarm-task-title" class="alarm-title">Water My Plants</h2>
+                <p id="alarm-task-desc" class="alarm-description">Remember to spray water on bonsai and lilies in the balcony.</p>
+                <div id="alarm-time-tag" class="alarm-time">Due at 18:30</div>
+            </div>
+
+            <div class="alarm-actions">
+                <button id="alarm-snooze-btn" class="alarm-btn snooze">
+                    <i data-lucide="clock-4"></i>
+                    <span>Snooze (5 Mins)</span>
+                </button>
+                <button id="alarm-complete-btn" class="alarm-btn complete">
+                    <i data-lucide="check-circle"></i>
+                    <span>Mark Complete</span>
+                </button>
+                <button id="alarm-dismiss-btn" class="alarm-btn dismiss">
+                    <i data-lucide="x-octagon"></i>
+                    <span>Dismiss</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Synth Control Hidden Engine -->
+    <div class="sound-test-container hidden">
+        <button id="play-sound-test">Play Sound Test</button>
+    </div>
+
+    <!-- Auth Gateway Overlay -->
+    <div id="auth-gateway" class="modal-overlay auth-active active">
+        <div class="auth-card glass animate-slide-up">
+            <div class="auth-brand">
+                <div class="brand-logo large">
+                    <i data-lucide="compass" class="logo-icon animate-spin-slow"></i>
+                </div>
+                <h2>Welcome to AetherReminder</h2>
+                <p>Secure local workspace gateway</p>
+            </div>
+
+            <div class="auth-tabs">
+                <button id="tab-login-btn" class="auth-tab-btn active">Sign In</button>
+                <button id="tab-register-btn" class="auth-tab-btn">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form">
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" required placeholder="Enter username..." autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required placeholder="Enter password...">
+                </div>
+                <button type="submit" class="submit-btn auth-submit">
+                    <i data-lucide="log-in"></i>
+                    <span>Enter Workspace</span>
+                </button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="reg-username">Choose Username</label>
+                    <input type="text" id="reg-username" required placeholder="Letters & numbers only..." autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Password (min 6 chars)</label>
+                    <input type="password" id="reg-password" required placeholder="Choose a secure password...">
+                </div>
+                <div class="form-group">
+                    <label for="reg-confirm-password">Confirm Password</label>
+                    <input type="password" id="reg-confirm-password" required placeholder="Verify your password...">
+                </div>
+                <div class="form-group">
+                    <label>Select Profile Emoji</label>
+                    <div class="emoji-selector-grid">
+                        <label class="emoji-option">
+                            <input type="radio" name="profile-emoji" value="🦊" checked>
+                            <span class="emoji-box">🦊</span>
+                        </label>
+                        <label class="emoji-option">
+                            <input type="radio" name="profile-emoji" value="🦄">
+                            <span class="emoji-box">🦄</span>
+                        </label>
+                        <label class="emoji-option">
+                            <input type="radio" name="profile-emoji" value="🦁">
+                            <span class="emoji-box">🦁</span>
+                        </label>
+                        <label class="emoji-option">
+                            <input type="radio" name="profile-emoji" value="🦉">
+                            <span class="emoji-box">🦉</span>
+                        </label>
+                        <label class="emoji-option">
+                            <input type="radio" name="profile-emoji" value="🐼">
+                            <span class="emoji-box">🐼</span>
+                        </label>
+                        <label class="emoji-option">
+                            <input type="radio" name="profile-emoji" value="🐙">
+                            <span class="emoji-box">🐙</span>
+                        </label>
+                        <label class="emoji-option">
+                            <input type="radio" name="profile-emoji" value="🦖">
+                            <span class="emoji-box">🦖</span>
+                        </label>
+                        <label class="emoji-option">
+                            <input type="radio" name="profile-emoji" value="🤖">
+                            <span class="emoji-box">🤖</span>
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="submit-btn auth-submit secondary-btn">
+                    <i data-lucide="user-plus"></i>
+                    <span>Create Free Account</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script src="app.js"></script>
+</body>
+</html>
